@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>森林河流之旅 - 控制面板</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none; /* 阻止 iPad 頁面跟著上下震動 */
+        }
+
+        body {
+            background-color: #231f1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+        }
+
+        .console-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(145deg, #524335, #33281e);
+            padding: 35px;
+            border-radius: 8px;
+            box-shadow: 0 40px 70px rgba(0,0,0,0.85);
+            border: 5px solid #241c15;
+        }
+
+        .dashboard-panel {
+            width: 720px;
+            height: 380px;
+            background: linear-gradient(135deg, #757575 25%, #616161 25%, #616161 50%, #757575 50%, #757575 75%, #616161 75%, #616161);
+            background-size: 3px 3px; 
+            background-color: #6a6a6a;
+            border: 16px solid #423427; 
+            border-radius: 4px;
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.75), 0 8px 20px rgba(0,0,0,0.6);
+            position: relative;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .gauges-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 130px;
+            margin-top: 10px;
+        }
+
+        .left-mini-gauges {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px 20px;
+        }
+
+        .gauge {
+            border-radius: 50%;
+            background: #e2dacb; 
+            border: 5px solid #2a2a2a;
+            box-shadow: inset 0 0 12px rgba(0,0,0,0.6), 0 4px 6px rgba(0,0,0,0.4);
+            position: relative;
+        }
+
+        .gauge-mini { width: 65px; height: 65px; border: 4px solid #222; }
+        .gauge-main { width: 125px; height: 125px; border: 7px solid #3a3a3a; margin-right: 50px; }
+
+        .pointer {
+            width: 2px;
+            background-color: #bd1515;
+            position: absolute;
+            bottom: 50%;
+            left: calc(50% - 1px);
+            transform-origin: bottom center;
+            transform: rotate(-90deg);
+        }
+
+        .gauge-mini .pointer { height: 24px; }
+        .gauge-main .pointer { height: 48px; width: 3px; left: calc(50% - 1.5px); }
+
+        .gauge::after {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: #111;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .start-container-btn {
+            position: absolute;
+            top: 20px;
+            right: 250px; 
+            background: none;
+            border: none;
+            padding: 15px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .start-btn {
+            width: 34px;
+            height: 34px;
+            background: radial-gradient(circle, #ffcc00, #b38600);
+            border: 3px solid #222;
+            border-radius: 50%;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+        }
+
+        .controls-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-bottom: 5px;
+        }
+
+        .switches-group {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            padding-left: 10px;
+        }
+
+        .knob-container-btn {
+            background: none;
+            border: none;
+            padding: 10px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .knob {
+            width: 38px;
+            height: 38px;
+            background: radial-gradient(circle, #555, #1a1a1a);
+            border-radius: 50%;
+            border: 2px solid #111;
+            position: relative;
+            box-shadow: 0 5px 6px rgba(0,0,0,0.5);
+        }
+
+        .knob::before {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 18px;
+            background: #ddd;
+            top: 2px;
+            left: calc(50% - 3px);
+        }
+
+        .indicator-light {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid #222;
+            background-color: #2b1111; 
+            margin-bottom: 6px;
+        }
+
+        .indicator-light.active.green { background-color: #00ff33; box-shadow: 0 0 14px #00ff33; }
+        .indicator-light.active.orange { background-color: #ff9900; box-shadow: 0 0 14px #ff9900; }
+
+        .right-hardware { display: flex; align-items: center; gap: 35px; }
+
+        .estop-container-btn { 
+            background: none;
+            border: none;
+            margin: 0;
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 15px;
+            cursor: pointer;
+        }
+        .estop-btn {
+            width: 56px;
+            height: 56px;
+            background: radial-gradient(circle, #ff3333, #990000);
+            border: 4px solid #222;
+            border-radius: 50%;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.6);
+        }
+
+        .estop-container-btn.triggered .estop-btn {
+            background: #ff0000;
+            animation: blink 0.35s infinite alternate;
+        }
+
+        @keyframes blink {
+            from { filter: brightness(1); box-shadow: 0 0 4px #ff0000; }
+            to { filter: brightness(1.5); box-shadow: 0 0 22px #ff0000; }
+        }
+
+        .throttle-container {
+            width: 75px;
+            height: 125px;
+            background: linear-gradient(to bottom, #a5a5a5, #444);
+            border: 4px solid #1a1a1a;
+            border-radius: 6px;
+            position: relative;
+        }
+
+        .throttle-track {
+            width: 12px;
+            height: 90px;
+            background: #0a0a0a;
+            border-radius: 6px;
+            margin-top: 15px;
+            position: relative;
+            left: calc(50% - 6px);
+        }
+
+        .throttle-lever {
+            width: 34px;
+            height: 34px;
+            background: radial-gradient(circle, #ff4d4d, #cc0000);
+            border: 2px solid #222;
+            border-radius: 50%;
+            position: absolute;
+            left: calc(50% - 17px);
+            top: 30px; 
+            cursor: grab;
+            box-shadow: 0 5px 8px rgba(0,0,0,0.5);
+        }
+
+        .lower-section {
+            margin-top: 35px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        .ship-wheel {
+            width: 250px;
+            height: 250px;
+            border: 18px solid #523824; 
+            border-radius: 50%;
+            position: relative;
+            cursor: grab;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.7);
+            transform: rotate(0deg);
+            will-change: transform;
+        }
+
+        .spoke {
+            position: absolute;
+            width: 14px;
+            height: 340px; 
+            background: #422d1e;
+            top: calc(50% - 170px);
+            left: calc(50% - 7px);
+            z-index: -1;
+        }
+
+        .spoke:nth-child(1) { transform: rotate(0deg); }
+        .spoke:nth-child(2) { transform: rotate(60deg); }
+        .spoke:nth-child(3) { transform: rotate(120deg); }
+
+        .wheel-center {
+            position: absolute;
+            width: 52px;
+            height: 52px;
+            background: #cc9911; 
+            border-radius: 50%;
+            top: calc(50% - 26px);
+            left: calc(50% - 26px);
+        }
+
+        .panel-label {
+            font-size: 10px;
+            color: #1c1c1c;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="console-wrapper">
+    <div class="dashboard-panel">
+        
+        <button class="start-container-btn" id="startBtn">
+            <div class="start-btn"></div>
+            <div class="panel-label">START</div>
+        </button>
+        
+        <div class="gauges-section">
+            <div class="left-mini-gauges">
+                <div class="gauge gauge-mini"><div class="pointer" id="g1"></div></div>
+                <div class="gauge gauge-mini"><div class="pointer" id="g2"></div></div>
+                <div class="gauge gauge-mini"><div class="pointer" id="g3"></div></div>
+                <div class="gauge gauge-mini"><div class="pointer" id="g4"></div></div>
+            </div>
+            <div class="gauge gauge-main"><div class="pointer" id="g-main"></div></div>
+        </div>
+
+        <div class="controls-section">
+            <div class="switches-group">
+                <button class="knob-container-btn" id="k1">
+                    <div class="indicator-light green" id="light1"></div>
+                    <div class="knob" id="knob1"></div>
+                    <div class="panel-label">ENG 1</div>
+                </button>
+                <button class="knob-container-btn" id="k2">
+                    <div class="indicator-light orange" id="light2"></div>
+                    <div class="knob" id="knob2"></div>
+                    <div class="panel-label">ENG 2</div>
+                </button>
+                <button class="knob-container-btn" id="k3">
+                    <div class="indicator-light green" id="light3"></div>
+                    <div class="knob" id="knob3"></div>
+                    <div class="panel-label">RADIO</div>
+                </button>
+            </div>
+
+            <div class="right-hardware">
+                <button class="estop-container-btn" id="estopBtn">
+                    <div class="estop-btn"></div>
+                    <div class="panel-label" style="color: #990000; font-weight: bold;">E-STOP</div>
+                </button>
+                <div class="throttle-container" id="throttleContainer">
+                    <div class="throttle-track">
+                        <div class="throttle-lever" id="throttle"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="lower-section">
+        <div class="ship-wheel" id="shipWheel">
+            <div class="spoke"></div>
+            <div class="spoke"></div>
+            <div class="spoke"></div>
+            <div class="wheel-center"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let isStarted = false; 
+    let isEStop = false;   
+    let knobStates = { light1: false, light2: false, light3: false };
+    let throttleTop = 30; // 預設中間位置 (0 ~ 60)
+
+    const pointers = {
+        g1: document.getElementById('g1'),
+        g2: document.getElementById('g2'),
+        g3: document.getElementById('g3'),
+        g4: document.getElementById('g4'),
+        gMain: document.getElementById('g-main')
+    };
+
+    function bind(id, callback) {
+        const el = document.getElementById(id);
+        el.addEventListener('click', callback);
+        el.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            callback();
+        });
+    }
+
+    // START 按鈕
+    bind('startBtn', () => {
+        if (isStarted && !isEStop) return; 
+        isStarted = true;
+        isEStop = false; 
+        
+        document.getElementById('estopBtn').classList.remove('triggered');
+        knobStates = { light1: true, light2: true, light3: true };
+        document.getElementById('light1').classList.add('active');
+        document.getElementById('light2').classList.add('active');
+        document.getElementById('light3').classList.add('active');
+    });
+
+    // E-STOP 故障切換
+    bind('estopBtn', () => {
+        if (!isStarted) return; 
+        isEStop = !isEStop;
+        
+        if (isEStop) {
+            document.getElementById('estopBtn').classList.add('triggered');
+            document.getElementById('light1').classList.remove('active');
+            document.getElementById('light2').classList.remove('active');
+            document.getElementById('light3').classList.remove('active');
+        } else {
+            document.getElementById('estopBtn').classList.remove('triggered');
+            document.getElementById('light1').classList.add('active');
+            document.getElementById('light2').classList.add('active');
+            document.getElementById('light3').classList.add('active');
+        }
+    });
+
+    bind('k1', () => {
+        if (!isStarted || isEStop) return;
+        knobStates.light1 = !knobStates.light1;
+        document.getElementById('light1').classList.toggle('active', knobStates.light1);
+        document.getElementById('knob1').style.transform = knobStates.light1 ? "rotate(0deg)" : "rotate(-45deg)";
+    });
+    bind('k2', () => {
+        if (!isStarted || isEStop) return;
+        knobStates.light2 = !knobStates.light2;
+        document.getElementById('light2').classList.toggle('active', knobStates.light2);
+        document.getElementById('knob2').style.transform = knobStates.light2 ? "rotate(0deg)" : "rotate(-45deg)";
+    });
+    bind('k3', () => {
+        if (!isStarted || isEStop) return;
+        knobStates.light3 = !knobStates.light3;
+        document.getElementById('light3').classList.toggle('active', knobStates.light3);
+        document.getElementById('knob3').style.transform = knobStates.light3 ? "rotate(0deg)" : "rotate(-45deg)";
+    });
+
+    // 指針動態核心
+    setInterval(() => {
+        if (!isStarted) {
+            pointers.g1.style.transform = 'rotate(-90deg)';
+            pointers.g2.style.transform = 'rotate(-90deg)';
+            pointers.g3.style.transform = 'rotate(-90deg)';
+            pointers.g4.style.transform = 'rotate(-90deg)';
+            pointers.gMain.style.transform = 'rotate(-90deg)';
+            return;
+        }
+
+        if (isEStop) {
+            pointers.g1.style.transform = `rotate(${Math.sin(Date.now()/50) * 40 - 20}deg)`;
+            pointers.g2.style.transform = `rotate(${Math.cos(Date.now()/70) * 60}deg)`; 
+            pointers.g3.style.transform = `rotate(${Math.sin(Date.now()/60) * 50 - 10}deg)`;
+            pointers.g4.style.transform = `rotate(${Math.cos(Date.now()/40) * 70}deg)`; 
+            pointers.gMain.style.transform = 'rotate(-90deg)'; 
+            return;
+        }
+
+        // 正常發動怠速抖動
+        pointers.g1.style.transform = `rotate(${Math.sin(Date.now()/500) * 12 - 25}deg)`;
+        pointers.g2.style.transform = `rotate(${Math.cos(Date.now()/420) * 8 + 15}deg)`;
+        pointers.g3.style.transform = `rotate(${Math.sin(Date.now()/580) * 18 - 15}deg)`;
+        pointers.g4.style.transform = `rotate(${Math.sin(Date.now()/320) * 6}deg)`;
+
+        // 右側大指針：連動加速桿位置 (0 頂端最快 -> 60 底端最慢)
+        const percent = (60 - throttleTop) / 60; 
+        pointers.gMain.style.transform = `rotate(${-90 + (percent * 180)}deg)`;
+    }, 50);
+
+
+    // ==========================================
+    // 高級拖曳優化：加速桿 (Throttle) 與 方向盤 (Wheel)
+    // ==========================================
+    const throttle = document.getElementById('throttle');
+    const wheel = document.getElementById('shipWheel');
+
+    let isDraggingThrottle = false;
+    let isDraggingWheel = false;
+    let wheelStartAngle = 0;
+    let wheelCurrentRotation = 0;
+
+    // --- 加速桿滑動邏輯 ---
+    function moveThrottle(clientY) {
+        if (!isStarted || isEStop) return;
+        const rect = throttle.parentElement.getBoundingClientRect();
+        let top = clientY - rect.top - 17; // 扣掉半徑核心位移
+        if (top < 0) top = 0;
+        if (top > 60) top = 60;
+        throttleTop = top;
+        throttle.style.top = top + 'px';
+    }
+
+    throttle.addEventListener('mousedown', (e) => { isDraggingThrottle = true; e.preventDefault(); });
+    throttle.addEventListener('touchstart', (e) => { isDraggingThrottle = true; e.preventDefault(); });
+
+    // --- 方向盤轉動邏輯 (計算圍繞中心點的角度) ---
+    function getAngle(clientX, clientY) {
+        const rect = wheel.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        return Math.atan2(clientY - centerY, clientX - centerX) * (180 / Math.PI);
+    }
+
+    function startWheel(clientX, clientY) {
+        isDraggingWheel = true;
+        const currentAngle = getAngle(clientX, clientY);
+        wheelStartAngle = currentAngle - wheelCurrentRotation;
+    }
+
+    function moveWheel(clientX, clientY) {
+        if (!isDraggingWheel) return;
+        const currentAngle = getAngle(clientX, clientY);
+        wheelCurrentRotation = currentAngle - wheelStartAngle;
+        wheel.style.transform = `rotate(${wheelCurrentRotation}deg)`;
+    }
+
+    wheel.addEventListener('mousedown', (e) => { startWheel(e.clientX, e.clientY); e.preventDefault(); });
+    wheel.addEventListener('touchstart', (e) => { const t = e.touches[0]; startWheel(t.clientX, t.clientY); e.preventDefault(); });
+
+    // --- 全域移動與釋放事件監聽 (確保手指移出範圍也不會卡死) ---
+    window.addEventListener('mousemove', (e) => {
+        if (isDraggingThrottle) moveThrottle(e.clientY);
+        if (isDraggingWheel) moveWheel(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('touchmove', (e) => {
+        const t = e.touches[0];
+        if (isDraggingThrottle) moveThrottle(t.clientY);
+        if (isDraggingWheel) moveWheel(t.clientX, t.clientY);
+    }, { passive: false });
+
+    window.addEventListener('mouseup', () => { isDraggingThrottle = false; isDraggingWheel = false; });
+    window.addEventListener('touchend', () => { isDraggingThrottle = false; isDraggingWheel = false; });
+</script>
+
+</body>
+</html>
